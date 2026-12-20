@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AMAÇ: Bu dosya projenin "tarif dosyası"dır (Hafta 3, Maven).
+  Maven bu dosyaya bakarak kodu derler, testleri çalıştırır ve çalıştırılabilir jar üretir.
+  Komut: ./mvnw clean package  ->  target/library.jar
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"> <!-- pom formatının ad alanı -->
+    <modelVersion>4.0.0</modelVersion> <!-- pom FORMATININ sürümü, her zaman 4.0.0 -->
+
+    <groupId>com.example</groupId> <!-- projenin sahibi: koordinatın 1. parçası -->
+    <artifactId>library</artifactId> <!-- projenin adı: koordinatın 2. parçası, jar adı da buradan gelir -->
+    <version>1.0.0</version> <!-- ilk yayın sürümü; git tag v1.0.0 ile aynı olacak -->
+    <packaging>jar</packaging> <!-- çıktı bir jar dosyası (varsayılan zaten jar) -->
+    <name>Library Management System</name> <!-- insan için okunabilir proje adı -->
+
+    <properties> <!-- pom içinde değişken tanımlama bölümü (Hafta 3: "bir kez yaz") -->
+        <maven.compiler.release>25</maven.compiler.release> <!-- ödev şartı: Java 25; derleyici bu sürümü denetler -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding> <!-- Türkçe karakterler her makinede aynı derlensin -->
+        <junit.version>5.11.0</junit.version> <!-- JUnit sürümünü tek yerde tutuyoruz -->
+        <h2.version>2.3.232</h2.version> <!-- gömülü veritabanı H2'nin sürümü, kesin sürüm yazıyoruz (LATEST yok) -->
+    </properties>
+
+    <dependencies> <!-- kullandığımız kütüphaneler -->
+        <dependency> <!-- veritabanı seçeneği (bonus) için gömülü H2 sürücüsü -->
+            <groupId>com.h2database</groupId> <!-- H2'nin groupId'si -->
+            <artifactId>h2</artifactId> <!-- H2'nin artifactId'si -->
+            <version>${h2.version}</version> <!-- yukarıdaki property'den gelir -->
+            <scope>runtime</scope> <!-- derlemede gerekmez (sadece java.sql kullanıyoruz), çalışırken gerekir -->
+        </dependency>
+        <dependency> <!-- birim testleri için JUnit 5 -->
+            <groupId>org.junit.jupiter</groupId> <!-- JUnit'in groupId'si -->
+            <artifactId>junit-jupiter</artifactId> <!-- JUnit 5'in hepsini getiren toplu paket -->
+            <version>${junit.version}</version> <!-- property'den gelir -->
+            <scope>test</scope> <!-- sadece testlerde kullanılır, jar'a girmez -->
+        </dependency>
+    </dependencies>
+
+    <build> <!-- derleme ayarları -->
+        <finalName>library</finalName> <!-- jar'ın adı target/library.jar olsun (java -jar target/library.jar) -->
+
+        <resources> <!-- src/main/resources klasörünün ayarı -->
+            <resource>
+                <directory>src/main/resources</directory> <!-- jar'a girecek dosyaların klasörü -->
+                <filtering>true</filtering> <!-- dosyadaki ${project.version} gibi ifadeler pom'dan doldurulsun -->
+            </resource>
+        </resources>
+
+        <plugins> <!-- Maven'in asıl işi yapan plugin'ler -->
+            <plugin> <!-- derleyici plugin'i (slayttaki compiler:3.13.0) -->
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version> <!-- kesin sürüm -->
+            </plugin>
+
+            <plugin> <!-- testleri çalıştıran plugin (surefire) -->
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version> <!-- JUnit 5'i destekleyen sürüm -->
+            </plugin>
+
+            <plugin> <!-- jar'ı üreten plugin -->
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version> <!-- slayttaki sürümle aynı -->
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>com.example.library.Main</mainClass> <!-- java -jar bu sınıfın main metodunu çalıştırır -->
+                            <addClasspath>true</addClasspath> <!-- manifest'e bağımlılık jar'larının listesini yaz -->
+                            <classpathPrefix>lib/</classpathPrefix> <!-- bağımlılıklar target/lib klasöründe aranır -->
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
+
+            <plugin> <!-- bağımlılık jar'larını target/lib içine kopyalar -->
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+                <executions>
+                    <execution>
+                        <id>copy-libs</id> <!-- bu işe verdiğimiz ad -->
+                        <phase>prepare-package</phase> <!-- jar'dan hemen önce çalışsın (lifecycle phase) -->
+                        <goals>
+                            <goal>copy-dependencies</goal> <!-- çalıştırılacak goal -->
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.directory}/lib</outputDirectory> <!-- hedef: target/lib -->
+                            <includeScope>runtime</includeScope> <!-- test kütüphanelerini (JUnit) kopyalama -->
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
