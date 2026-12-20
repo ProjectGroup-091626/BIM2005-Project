@@ -228,10 +228,18 @@ public final class LibraryCommands { // container for command methods
 
     // ------------------------------------------------------------------ REPORTS
 
+    private static int positiveLimit(Args a) {
+        int limit = a.getInt("limit").orElse(5);
+        if (limit < 1) {
+            throw new LibraryException("Option --limit must be at least 1.");
+        }
+        return limit;
+    }
+
     private Report reportByName(String name, Args a) { // builds report by name
         return switch (name) {
             case "overdue" -> service.overdueReport(); // overdue loans
-            case "most-borrowed" -> service.mostBorrowedReport(a.getInt("limit").orElse(5)); // most popular books
+            case "most-borrowed" -> service.mostBorrowedReport(positiveLimit(a)); // most popular books
             case "members-per-city" -> service.membersPerCityReport(); // members by city
             default -> throw new LibraryException("Unknown report '" + name + "'. Use overdue, most-borrowed or members-per-city.");
         };
