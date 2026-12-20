@@ -1,65 +1,64 @@
-package com.example.library.repo; // test edilen sınıfla aynı paket
+package com.example.library.repo;
 
-import static org.junit.jupiter.api.Assertions.assertEquals; // eşitlik denetimi
-import static org.junit.jupiter.api.Assertions.assertFalse; // yanlışlık denetimi
-import static org.junit.jupiter.api.Assertions.assertTrue; // doğruluk denetimi
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import com.example.library.TestSupport;
+import com.example.library.model.Book;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 
-import com.example.library.TestSupport; // geçici klasör yardımcısı
-import com.example.library.model.Book; // test verisi
-import java.io.IOException; // dosya hatası
-import java.nio.file.Files; // dosya işlemleri
-import java.nio.file.Path; // dosya yolu
-import java.util.ArrayList; // uyarı listesi
-import java.util.List; // liste arayüzü
-import java.util.stream.Stream; // klasör listeleme
-import org.junit.jupiter.api.Test; // test işaretleyici
 
-/** AMAÇ (Hafta 5 + 12): Dosyaya yazılan verinin yeniden açılışta geri geldiğini ve bozuk satırın programı çökertmediğini kanıtlamak. */
-class FileRepositoryTest { // testler
+class FileRepositoryTest {
 
-    private FileRepository<Book, Integer> open(Path dir, List<String> warnings) { // aynı dosyayı açan yardımcı
-        return new FileRepository<>(dir.resolve("books.csv"), Codecs.BOOKS, Book::id, warnings::add); // uyarılar listeye gider
+    private FileRepository<Book, Integer> open(Path dir, List<String> warnings) {
+        return new FileRepository<>(dir.resolve("books.csv"), Codecs.BOOKS, Book::id, warnings::add);
     }
 
-    @Test // başarılı durum
-    void savedBooksComeBackAfterRestart() { // kalıcılık
-        Path dir = TestSupport.tempDir(); // temiz klasör
-        FileRepository<Book, Integer> first = open(dir, new ArrayList<>()); // ilk "program çalışması"
-        first.save(new Book(1, "Java, 3rd Edition", "Jane", 2024)); // virgüllü başlık
-        first.flush(); // diske yaz
-        FileRepository<Book, Integer> second = open(dir, new ArrayList<>()); // ikinci "program çalışması"
-        assertEquals("Java, 3rd Edition", second.findById(1).orElseThrow().title()); // veri geri geldi
+    @Test
+    void savedBooksComeBackAfterRestart() {
+        Path dir = TestSupport.tempDir();
+        FileRepository<Book, Integer> first = open(dir, new ArrayList<>());
+        first.save(new Book(1, "Java, 3rd Edition", "Jane", 2024));
+        first.flush();
+        FileRepository<Book, Integer> second = open(dir, new ArrayList<>());
+        assertEquals("Java, 3rd Edition", second.findById(1).orElseThrow().title());
     }
 
-    @Test // başarılı durum
-    void deleteIsPersisted() { // silme de kalıcı olmalı
-        Path dir = TestSupport.tempDir(); // temiz klasör
-        FileRepository<Book, Integer> repo = open(dir, new ArrayList<>()); // depo
-        repo.save(new Book(1, "A", "X", 2000)); // kayıt ekle
-        repo.flush(); // yaz
-        assertTrue(repo.deleteById(1)); // sil
-        repo.flush(); // tekrar yaz
-        assertTrue(open(dir, new ArrayList<>()).findAll().isEmpty()); // yeniden açınca boş
+    @Test
+    void deleteIsPersisted() {
+        Path dir = TestSupport.tempDir();
+        FileRepository<Book, Integer> repo = open(dir, new ArrayList<>());
+        repo.save(new Book(1, "A", "X", 2000));
+        repo.flush();
+        assertTrue(repo.deleteById(1));
+        repo.flush();
+        assertTrue(open(dir, new ArrayList<>()).findAll().isEmpty());
     }
 
-    @Test // başarısızlık durumu
-    void badLineIsSkippedWithWarning() throws IOException { // bozuk satır programı çökertmemeli
-        Path dir = TestSupport.tempDir(); // temiz klasör
-        Files.writeString(dir.resolve("books.csv"), "id,title,author,year\n1,Good,Jane,2020\nabc,Broken,Bob,2021\n"); // ikinci satır bozuk
-        List<String> warnings = new ArrayList<>(); // uyarıları topla
-        FileRepository<Book, Integer> repo = open(dir, warnings); // dosyayı oku
-        assertEquals(1, repo.findAll().size()); // sağlam satır yüklendi
-        assertEquals(1, warnings.size()); // bozuk satır için bir uyarı
+    @Test
+    void badLineIsSkippedWithWarning() throws IOException {
+        Path dir = TestSupport.tempDir();
+        Files.writeString(dir.resolve("books.csv"), "id,title,author,year\n1,Good,Jane,2020\nabc,Broken,Bob,2021\n");
+        List<String> warnings = new ArrayList<>();
+        FileRepository<Book, Integer> repo = open(dir, warnings);
+        assertEquals(1, repo.findAll().size());
+        assertEquals(1, warnings.size());
     }
 
-    @Test // başarılı durum
-    void flushLeavesNoTemporaryFiles() throws IOException { // güvenli kaydetme çöp bırakmamalı
-        Path dir = TestSupport.tempDir(); // temiz klasör
-        FileRepository<Book, Integer> repo = open(dir, new ArrayList<>()); // depo
-        repo.save(new Book(1, "A", "X", 2000)); // kayıt
-        repo.flush(); // yaz
-        try (Stream<Path> files = Files.list(dir)) { // klasörü listele (Stream kapatılmalı)
-            assertFalse(files.anyMatch(p -> p.toString().endsWith(".tmp"))); // geçici dosya kalmamalı
+    @Test
+    void flushLeavesNoTemporaryFiles() throws IOException {
+        Path dir = TestSupport.tempDir();
+        FileRepository<Book, Integer> repo = open(dir, new ArrayList<>());
+        repo.save(new Book(1, "A", "X", 2000));
+        repo.flush();
+        try (Stream<Path> files = Files.list(dir)) {
+            assertFalse(files.anyMatch(p -> p.toString().endsWith(".tmp")));
         }
     }
 }
