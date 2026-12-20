@@ -168,7 +168,7 @@ public final class LibraryService {
             if (activeLoanOf(bookId).isPresent()) { //rule 3
                 throw new LibraryException("Book " + bookId + " is already on loan. Use 'reserve add' to join the waiting list.");
             }
-            Reservation head = waitingQueue(bookId).peekFirst(); // rule 4
+            Reservation head = nextInWaitingList(bookId).orElse(null); // rule 4
             if (head != null && head.memberId() != memberId) {
                 throw new LibraryException("Book " + bookId + " is reserved for member " + head.memberId() + " (first in the waiting list).");
             }
@@ -205,7 +205,9 @@ public final class LibraryService {
     }
 
     public Optional<Reservation> nextInWaitingList(int bookId) {
-        return Optional.ofNullable(waitingQueue(bookId).peekFirst());
+        return waitingQueue(bookId).stream()
+                .filter(r -> activeLoansOf(r.memberId()).count() < MAX_ACTIVE_LOANS)
+                .findFirst();
     }
 
     public Reservation reserve(int bookId, int memberId) {
@@ -237,7 +239,7 @@ public final class LibraryService {
         return findMember(memberId).map(Member::name).orElse("(deleted member " + memberId + ")");
     }
 
-   //Report 1) Overdue Loans
+    //Report 1) Overdue Loans
     public Report overdueReport() {
         LocalDate today = today();
         List<List<String>> rows = storage.loans().findAll().stream()
