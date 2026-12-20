@@ -1,0 +1,23 @@
+book add --title "Java for Beginners" --author "Jane Doe" --year 2024
+book add --title "Streams, Explained" --author "Bob Lee" --year 2023
+book add --title "Data Structures in Java" --author "Jane Doe" --year 2022
+member add --name "Alice Smith" --email alice@example.com --city Antalya
+member add --name "Bob Stone" --email bob@example.com --city Izmir
+member add --name "Cem Ay" --email cem@example.com --city Antalya
+loan borrow --book 1 --member 1
+loan borrow --book 1 --member 2
+reserve add --book 1 --member 2
+reserve add --book 1 --member 3
+reserve list --book 1
+book delete --id 1
+book list --status onloan
+loan return --loan 1
+loan borrow --book 1 --member 3
+loan borrow --book 1 --member 2
+book list --author jane
+book add --title "" --author x --year 2020
+report most-borrowed
+report members-per-city
+report overdue
+report export --name members-per-city --file cities.csv
+exit
