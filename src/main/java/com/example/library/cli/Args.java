@@ -62,7 +62,7 @@ public final class Args {
                 options.put(key, tokens.get(i + 1)); // store option
                 i++;
             } else { // no value
-                options.put(key, "true"); // store as flag
+                throw new LibraryException("Option --" + key + " needs a value."); // store as flag
             }
         }
         return new Args(options);
