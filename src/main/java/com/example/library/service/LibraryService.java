@@ -35,11 +35,16 @@ public final class LibraryService {
     public LibraryService(Storage storage, Clock clock) {
         this.storage = storage;
         this.clock = clock;
-        this.bookIds = IdGenerator.after(storage.books().findAll(), Book::id);
-        this.memberIds = IdGenerator.after(storage.members().findAll(), Member::id);
+        List<Loan> allLoans = storage.loans().findAll();
+        this.bookIds = new IdGenerator(Math.max(maxId(storage.books().findAll(), Book::id), maxId(allLoans, Loan::bookId)));
+        this.memberIds = new IdGenerator(Math.max(maxId(storage.members().findAll(), Member::id), maxId(allLoans, Loan::memberId)));
         this.loanIds = IdGenerator.after(storage.loans().findAll(), Loan::id);
         this.reservationIds = IdGenerator.after(storage.reservations().findAll(), Reservation::id);
         //IDs continue right after the highest ID already stored in the files/database
+    }
+
+    private static <T> int maxId(List<T> items, java.util.function.ToIntFunction<T> idOf) {
+        return items.stream().mapToInt(idOf).max().orElse(0);
     }
 
     public LocalDate today() {
